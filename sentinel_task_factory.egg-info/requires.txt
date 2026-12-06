@@ -1,0 +1,7 @@
+
+[dev]
+pytest==8.4.1
+hypothesis==6.170.28
+
+[harbor]
+harbor==0.25.*

@@ -1,0 +1,21 @@
+{
+  "baseline": {},
+  "cost_per_task_usd": 0.0,
+  "model_calls": 0,
+  "rejected": [],
+  "replay": {},
+  "repo": {
+    "adapter": "click",
+    "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "license": "BSD-3-Clause",
+    "tag": "8.5.1",
+    "upstream_ref": "origin/main",
+    "url": "https://github.com/pallets/click.git"
+  },
+  "run": {},
+  "selftest": {},
+  "tasks": [],
+  "tokens_per_task": 0,
+  "variation": {},
+  "verify": {}
+}

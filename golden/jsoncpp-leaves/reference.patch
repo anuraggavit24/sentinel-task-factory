@@ -1,0 +1,35 @@
+diff --git a/include/json/value.h b/include/json/value.h
+index f14a71c..d78fb14 100644
+--- a/include/json/value.h
++++ b/include/json/value.h
+@@ -449,6 +449,10 @@ public:
+   /// Number of values in array or object
+   ArrayIndex size() const;
+ 
++  /// Number of non-container values (null, bool, number, string) in this value,
++  /// counted recursively through arrays and objects. Containers themselves are not counted.
++  ArrayIndex countLeaves() const;
++
+   /// \brief Return true if empty array, empty object, or null;
+   /// otherwise, false.
+   bool empty() const;
+diff --git a/src/lib_json/json_value.cpp b/src/lib_json/json_value.cpp
+index ac88109..cdbc088 100644
+--- a/src/lib_json/json_value.cpp
++++ b/src/lib_json/json_value.cpp
+@@ -906,6 +906,15 @@ bool Value::isConvertibleTo(ValueType other) const {
+ }
+ 
+ /// Number of values in array or object
++ArrayIndex Value::countLeaves() const {
++  if (type() != arrayValue && type() != objectValue)
++    return 1;
++  ArrayIndex total = 0;
++  for (const_iterator it = begin(); it != end(); ++it)
++    total += (*it).countLeaves();
++  return total;
++}
++
+ ArrayIndex Value::size() const {
+   switch (type()) {
+   case nullValue:

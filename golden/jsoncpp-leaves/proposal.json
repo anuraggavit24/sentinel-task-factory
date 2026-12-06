@@ -1,0 +1,120 @@
+{
+  "slug": "golden-jsoncpp-leaves",
+  "title": "Add Json::Value::countLeaves()",
+  "category": "value-api",
+  "change_kind": "new-public-api",
+  "subsystem": "include/json/value.h + json_value.cpp",
+  "motivation": "Hand-written portability reference task (never shipped). Callers that validate document size want the number of scalar values in a JSON document.",
+  "public_api": [
+    {
+      "name": "Json::Value::countLeaves",
+      "kind": "method",
+      "signature": "Json::ArrayIndex Json::Value::countLeaves() const",
+      "description": "number of non-container values, recursively"
+    }
+  ],
+  "files_to_touch": [
+    "include/json/value.h",
+    "src/lib_json/json_value.cpp"
+  ],
+  "clauses": [
+    {
+      "id": "R1",
+      "text": "`countLeaves()` on a value that is not an array or object (null, bool, number or string) returns `1`.",
+      "examples": [
+        {
+          "kind": "cpp",
+          "body": "Json::Value v(42); std::cout << v.countLeaves();",
+          "expect": {
+            "exit_code": 0,
+            "stdout": "1"
+          }
+        },
+        {
+          "kind": "cpp",
+          "body": "Json::Value v; std::cout << v.countLeaves();",
+          "expect": {
+            "exit_code": 0,
+            "stdout": "1"
+          }
+        },
+        {
+          "kind": "cpp",
+          "body": "Json::Value v(\"hi\"); std::cout << v.countLeaves();",
+          "expect": {
+            "exit_code": 0,
+            "stdout": "1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "R2",
+      "text": "For an array or object it returns the sum of `countLeaves()` over its elements; the containers themselves are not counted, so an empty array or object returns `0`.",
+      "examples": [
+        {
+          "kind": "cpp",
+          "body": "Json::Value v; Json::Reader r; r.parse(R\"JSON([])JSON\", v); std::cout << v.countLeaves();",
+          "expect": {
+            "exit_code": 0,
+            "stdout": "0"
+          }
+        },
+        {
+          "kind": "cpp",
+          "body": "Json::Value v; Json::Reader r; r.parse(R\"JSON({})JSON\", v); std::cout << v.countLeaves();",
+          "expect": {
+            "exit_code": 0,
+            "stdout": "0"
+          }
+        },
+        {
+          "kind": "cpp",
+          "body": "Json::Value v; Json::Reader r; r.parse(R\"JSON([1, 2, 3])JSON\", v); std::cout << v.countLeaves();",
+          "expect": {
+            "exit_code": 0,
+            "stdout": "3"
+          }
+        },
+        {
+          "kind": "cpp",
+          "body": "Json::Value v; Json::Reader r; r.parse(R\"JSON({\"a\": 1, \"b\": \"x\"})JSON\", v); std::cout << v.countLeaves();",
+          "expect": {
+            "exit_code": 0,
+            "stdout": "2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "R3",
+      "text": "Counting is recursive through nested arrays and objects at any depth: `[1, [2, [3, {\"k\": [4, null]}]], {}]` has `5` leaves.",
+      "examples": [
+        {
+          "kind": "cpp",
+          "body": "Json::Value v; Json::Reader r; r.parse(R\"JSON([1, [2, [3, {\"k\": [4, null]}]], {}])JSON\", v); std::cout << v.countLeaves();",
+          "expect": {
+            "exit_code": 0,
+            "stdout": "5"
+          }
+        },
+        {
+          "kind": "cpp",
+          "body": "Json::Value v; Json::Reader r; r.parse(R\"JSON({\"a\": {\"b\": {\"c\": [true, false]}}})JSON\", v); std::cout << v.countLeaves();",
+          "expect": {
+            "exit_code": 0,
+            "stdout": "2"
+          }
+        },
+        {
+          "kind": "cpp",
+          "body": "Json::Value v; Json::Reader r; r.parse(R\"JSON([[[]], [[], []]])JSON\", v); std::cout << v.countLeaves();",
+          "expect": {
+            "exit_code": 0,
+            "stdout": "0"
+          }
+        }
+      ]
+    }
+  ]
+}

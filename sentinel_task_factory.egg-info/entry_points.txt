@@ -1,0 +1,2 @@
+[console_scripts]
+taskfactory = taskfactory.cli:main

@@ -1,0 +1,52 @@
+{
+  "slug": "golden-duration",
+  "title": "Add a click.Duration parameter type",
+  "category": "param-types",
+  "change_kind": "new-public-api",
+  "subsystem": "src/click/types.py",
+  "motivation": "Hand-written reference task used to design and regression-test the factory's plumbing and gates. It is never shipped. CLI authors often accept timeouts and intervals; a Duration type converts strings like `1h30m` into seconds.",
+  "issue_refs": [],
+  "public_api": [
+    {"name": "click.Duration", "kind": "class", "signature": "click.Duration(min: float | None = None, max: float | None = None)", "description": "Parameter type that converts duration strings to a float number of seconds."}
+  ],
+  "files_to_touch": ["src/click/types.py", "src/click/__init__.py"],
+  "clauses": [
+    {"id": "R1", "text": "`click.Duration()` is a `click.ParamType` whose `name` is `\"duration\"`. A plain number string is a number of seconds: `\"90\"` converts to `90.0`. Values that are already `int` or `float` are returned as `float`. The result is always a `float`.",
+     "examples": [
+       {"kind": "eval", "setup": "import click", "expr": "click.Duration().name", "expect": {"value": "'duration'"}},
+       {"kind": "eval", "setup": "import click", "expr": "isinstance(click.Duration(), click.ParamType)", "expect": {"true": true}},
+       {"kind": "eval", "setup": "import click", "expr": "click.Duration().convert('90', None, None)", "expect": {"value": "90.0", "type": "float"}},
+       {"kind": "eval", "setup": "import click", "expr": "click.Duration().convert(7, None, None)", "expect": {"value": "7.0", "type": "float"}}
+     ]},
+    {"id": "R2", "text": "Units `s`, `m`, `h` and `d` mean seconds, minutes, hours and days, case-insensitive. Several components may be combined, in strictly descending unit order and without separators: `\"1h30m\"` is `5400.0`, `\"1D2H\"` is `93600.0`.",
+     "examples": [
+       {"kind": "eval", "setup": "import click", "expr": "click.Duration().convert('1h30m', None, None)", "expect": {"value": "5400.0"}},
+       {"kind": "eval", "setup": "import click", "expr": "click.Duration().convert('1D2H', None, None)", "expect": {"value": "93600.0"}},
+       {"kind": "eval", "setup": "import click", "expr": "click.Duration().convert('45s', None, None)", "expect": {"value": "45.0"}},
+       {"kind": "eval", "setup": "import click", "expr": "click.Duration().convert('2m', None, None)", "expect": {"value": "120.0"}}
+     ],
+     "properties": [
+       {"strategy": "st.integers(min_value=0, max_value=100000)", "setup": "import click", "check": "click.Duration().convert(f'{x}s', None, None) == float(x)"}
+     ]},
+    {"id": "R3", "text": "A component may have a decimal fraction: `\"1.5h\"` is `5400.0` and `\"0.5m\"` is `30.0`.",
+     "examples": [
+       {"kind": "eval", "setup": "import click", "expr": "click.Duration().convert('1.5h', None, None)", "expect": {"value": "5400.0"}},
+       {"kind": "eval", "setup": "import click", "expr": "click.Duration().convert('0.5m', None, None)", "expect": {"value": "30.0"}}
+     ]},
+    {"id": "R4", "text": "Any other string fails with `click.BadParameter` whose message contains `is not a valid duration`. This includes an empty string, unknown units (`\"5x\"`), units out of descending order (`\"30m1h\"`) and repeated units (`\"1h1h\"`).",
+     "examples": [
+       {"kind": "eval", "setup": "import click", "expr": "click.Duration().convert('5x', None, None)", "expect": {"raises": "click.BadParameter", "match": "is not a valid duration"}},
+       {"kind": "eval", "setup": "import click", "expr": "click.Duration().convert('30m1h', None, None)", "expect": {"raises": "click.BadParameter", "match": "is not a valid duration"}},
+       {"kind": "eval", "setup": "import click", "expr": "click.Duration().convert('1h1h', None, None)", "expect": {"raises": "click.BadParameter", "match": "is not a valid duration"}},
+       {"kind": "eval", "setup": "import click", "expr": "click.Duration().convert('', None, None)", "expect": {"raises": "click.BadParameter", "match": "is not a valid duration"}}
+     ]},
+    {"id": "R5", "text": "`min` and `max` are optional inclusive bounds in seconds. A value outside them fails with `click.BadParameter` whose message contains `is out of range`. Bounds are checked after unit conversion: `click.Duration(max=60)` accepts `\"1m\"` and rejects `\"61s\"`.",
+     "examples": [
+       {"kind": "eval", "setup": "import click", "expr": "click.Duration(max=60).convert('1m', None, None)", "expect": {"value": "60.0"}},
+       {"kind": "eval", "setup": "import click", "expr": "click.Duration(max=60).convert('61s', None, None)", "expect": {"raises": "click.BadParameter", "match": "is out of range"}},
+       {"kind": "eval", "setup": "import click", "expr": "click.Duration(min=10).convert('9', None, None)", "expect": {"raises": "click.BadParameter", "match": "is out of range"}},
+       {"kind": "cli", "setup": "import click\n@click.command()\n@click.option('--timeout', type=click.Duration(), default='1m')\ndef cli(timeout):\n    click.echo(repr(timeout))", "args": [], "input": null, "expect": {"exit_code": 0, "output_contains": ["60.0"]}},
+       {"kind": "cli", "setup": "import click\n@click.command()\n@click.option('--timeout', type=click.Duration(max=60))\ndef cli(timeout):\n    click.echo(repr(timeout))", "args": ["--timeout", "2m"], "input": null, "expect": {"exit_code": 2, "output_contains": ["is out of range"]}}
+     ]}
+  ]
+}

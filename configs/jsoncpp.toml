@@ -1,0 +1,79 @@
+# Portability demo: same factory, jsoncpp adapter. Use: python -m taskfactory --config configs/jsoncpp.toml ...
+
+[project]
+name = "sentinel-task-factory"
+work_dir = "work_jsoncpp"            # scratch: clones, candidate worktrees (git-ignored)
+tasks_dir = "portability/jsoncpp/tasks"          # shipped Harbor packages (the deliverable)
+evidence_dir = "portability/jsoncpp/evidence"    # every gate result, log, patch, report
+ledger_dir = "ledger"        # every model call, keyed by input hash (replay)
+rejected_dir = "portability/jsoncpp/rejected"    # candidates that failed a gate, with reason.json
+
+[repo]
+adapter = "jsoncpp"
+url = "https://github.com/open-source-parsers/jsoncpp.git"
+tag = "1.9.8"
+base_commit = "8519b8381f3c741ad1421f88237b1deda0b11412"
+license = "MIT OR Public Domain"
+upstream_ref_note = "portability demo: tasks from this config are NOT part of the submission"
+upstream_ref = "origin/main"                        # novelty: must not exist here either
+
+[sandbox]
+backend = "docker"            # docker (real, mirrors Harbor) | local (dev fallback, no Docker)
+image_tag = "stf-jsoncpp-base:1.9.8"
+python_image = "python:3.12-slim-bookworm"
+python_image_digest = ""      # filled by `python -m taskfactory setup --pin-digest`
+pytest_version = "8.4.1"
+hypothesis_version = "6.170.28"
+cpus = 2
+memory_mb = 2048
+test_timeout_sec = 900
+
+[generation]
+target_tasks = 5
+max_candidates = 14           # stop after this many attempts
+max_repair_rounds = 2
+min_feature_tests = 8
+min_clauses = 4
+examples_per_clause_min = 2
+seed = 7
+
+[gates]
+oracle_reruns = 3                 # G2: reference must pass N identical runs
+mutation_min_kill = 0.80          # G4: diff-scoped AST mutants killed
+mutation_max_mutants = 40
+wrong_patches_per_task = 8        # G4: breaker patches, half held out
+heldout_must_reject = true        # held-out wrong patch scoring 1.0 fails the task
+leak_max_ratio = 0.25             # G5: instruction may quote <= 25% of solution lines
+differential_min_agreement = 0.85 # G6: second impl must pass >= 85% of tests or task flagged
+variation_max_jaccard = 0.40      # G7: instruction word overlap between tasks
+novelty_pr_similarity = 0.55      # G5n: closed PR/issue title similarity that counts as prior art
+
+[difficulty]
+enabled = true
+attempts_per_solver = 3
+target_bands = ["medium", "hard"] # steering goal
+max_escalations = 2
+# Band mapping fixed before any run: share of all attempts scoring 1.0
+easy_at = 0.667
+medium_at = 0.334
+
+[models]
+# Model ids change often: run `python -m taskfactory models --check` and edit here.
+proposer      = "gemini:gemini-3-flash-preview"
+spec_writer   = "gemini:gemini-3-flash-preview"
+breaker       = "gemini:gemini-3-flash-preview"
+implementer   = "claude-code:sonnet"
+second_impl   = "gemini:gemini-3-flash-preview"
+solver_strong = "claude-code:sonnet"
+solver_weak   = "gemini:gemini-3.5-flash-lite"
+auditor       = "gemini:gemini-3-flash-preview"
+# Fallbacks tried in order when a provider is rate-limited or down.
+fallbacks = ["gemini:gemini-3.5-flash-lite", "claude-code:sonnet"]
+
+[review]
+require_human_approval = false    # true: only approved tasks are shipped
+
+[harbor]
+version = "0.25.*"
+jobs_dir = "jobs"
+null_reward_retries = 3

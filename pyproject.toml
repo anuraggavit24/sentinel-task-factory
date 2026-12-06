@@ -1,0 +1,30 @@
+[project]
+name = "sentinel-task-factory"
+version = "0.1.0"
+description = "Coding task factory: turns a pinned open-source repository into validated Harbor 0.25 feature-development tasks"
+requires-python = ">=3.12"
+license = "MIT"
+readme = "README.md"
+# The factory core is standard-library only. Harbor is needed for the official
+# validation matrix; pytest + hypothesis for the local backend and unit tests.
+dependencies = []
+
+[project.optional-dependencies]
+harbor = ["harbor==0.25.*"]
+dev = ["pytest==8.4.1", "hypothesis==6.170.28"]
+
+[project.scripts]
+taskfactory = "taskfactory.cli:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["taskfactory*"]
+
+[tool.setuptools.package-data]
+taskfactory = ["assets/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests_taskfactory"]

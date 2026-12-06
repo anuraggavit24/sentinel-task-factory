@@ -1,0 +1,37 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "pytest==8.4.1" "hypothesis==6.170.28" "harbor==0.25.*"
+      - name: Unit tests (pipeline itself)
+        run: python -m pytest -q tests_taskfactory
+      - name: README numbers match evidence/
+        run: python -m taskfactory report --check
+      - name: Every shipped package passes harbor lint
+        run: |
+          shopt -s nullglob
+          for t in tasks/*/; do harbor lint "$t"; done
+
+  verify:
+    # Full judge-side re-check in Docker (no model calls, no API keys)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "pytest==8.4.1" "hypothesis==6.170.28" "harbor==0.25.*"
+      - run: python -m taskfactory setup --runs 1
+      - run: python -m taskfactory golden
+      - run: python -m taskfactory verify --harbor

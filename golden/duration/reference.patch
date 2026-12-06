@@ -1,0 +1,84 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..1cfc784 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -58,6 +58,7 @@ from .types import Choice as Choice
+ from .types import DateTime as DateTime
+ from .types import File as File
+ from .types import FLOAT as FLOAT
++from .types import Duration as Duration
+ from .types import FloatRange as FloatRange
+ from .types import INT as INT
+ from .types import IntRange as IntRange
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..81cf4da 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -885,6 +885,67 @@ class BoolParamType(ParamType[bool]):
+         return "BOOL"
+ 
+ 
++class Duration(ParamType[float]):
++    """Convert a duration such as ``1h30m`` or ``90`` to a float number of seconds.
++
++    :param min: Optional inclusive lower bound in seconds.
++    :param max: Optional inclusive upper bound in seconds.
++    """
++
++    name = "duration"
++    _units = {"d": 86400.0, "h": 3600.0, "m": 60.0, "s": 1.0}
++
++    def __init__(self, min: float | None = None, max: float | None = None) -> None:
++        self.min = min
++        self.max = max
++
++    def convert(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> float:
++        if isinstance(value, bool):
++            self.fail(
++                _("{value!r} is not a valid duration.").format(value=value), param, ctx
++            )
++        if isinstance(value, (int, float)):
++            seconds = float(value)
++        else:
++            seconds = self._parse(str(value), param, ctx)
++        if (self.min is not None and seconds < self.min) or (
++            self.max is not None and seconds > self.max
++        ):
++            self.fail(
++                _("{value!r} is out of range.").format(value=value), param, ctx
++            )
++        return seconds
++
++    def _parse(self, text: str, param: Parameter | None, ctx: Context | None) -> float:
++        import re
++
++        raw = text.strip()
++        try:
++            return float(raw)
++        except ValueError:
++            pass
++        parts = re.findall(r"(\d+(?:\.\d+)?)([a-zA-Z])", raw)
++        order = list(self._units)
++        if not raw or "".join(n + u for n, u in parts) != raw:
++            self.fail(_("{value!r} is not a valid duration.").format(value=text), param, ctx)
++        total = 0.0
++        last = -1
++        for number, unit in parts:
++            unit = unit.lower()
++            if unit not in self._units or order.index(unit) <= last:
++                self.fail(
++                    _("{value!r} is not a valid duration.").format(value=text), param, ctx
++                )
++            last = order.index(unit)
++            total += float(number) * self._units[unit]
++        return total
++
++    def __repr__(self) -> str:
++        return "Duration"
++
++
+ class UUIDParameterType(ParamType[uuid.UUID]):
+     name = "uuid"
+ 

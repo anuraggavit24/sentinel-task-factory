@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Task factory dashboard</title>
+<style>body{font-family:system-ui,sans-serif;margin:2rem;background:#0f1115;color:#e8e8e8}
+h1{margin:0 0 .3rem}.kpis{display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0}
+.kpi{background:#1a1d24;border-radius:10px;padding:1rem 1.3rem;min-width:150px}.kpi b{font-size:1.6rem;display:block}
+table{border-collapse:collapse;width:100%;margin:1rem 0;background:#1a1d24}td,th{padding:7px 9px;border-bottom:1px solid #2a2e38;text-align:left}
+th{color:#9aa3b2;font-weight:600}.easy{color:#f0b429}.medium{color:#4cc38a}.hard{color:#e5484d}code{color:#8ab4ff}</style></head>
+<body><h1>Coding task factory</h1><div id="sub"></div><div class="kpis" id="kpis"></div>
+<h2>Shipped tasks</h2><table id="tasks"></table><h2>Cross-task matrix</h2><table id="matrix"></table>
+<h2>Rejected candidates</h2><table id="rej"></table>
+<script id="data" type="application/json">{&quot;tasks&quot;: [], &quot;rejected&quot;: [], &quot;variation&quot;: {}, &quot;run&quot;: {}, &quot;baseline&quot;: {}, &quot;tokens_per_task&quot;: 0, &quot;cost_per_task_usd&quot;: 0.0, &quot;model_calls&quot;: 0, &quot;selftest&quot;: {}, &quot;verify&quot;: {}, &quot;replay&quot;: {}, &quot;repo&quot;: {&quot;adapter&quot;: &quot;click&quot;, &quot;url&quot;: &quot;https://github.com/pallets/click.git&quot;, &quot;tag&quot;: &quot;8.5.1&quot;, &quot;base_commit&quot;: &quot;cf19179e8e2fd54c601378cec9e0d21bb12b6fb1&quot;, &quot;license&quot;: &quot;BSD-3-Clause&quot;, &quot;upstream_ref&quot;: &quot;origin/main&quot;}}</script>
+<script>
+const d = JSON.parse(document.getElementById('data').textContent);
+const T = d.tasks;
+document.getElementById('sub').innerHTML = `Base <code>${d.repo.url}</code> @ <code>${d.repo.tag}</code>`;
+const k = [["Tasks shipped", T.length], ["Rejected", d.rejected.length],
+  ["Tokens / task", (d.tokens_per_task||0).toLocaleString()], ["Model calls", d.model_calls||0],
+  ["Self-test", d.selftest && d.selftest.total ? `${d.selftest.caught}/${d.selftest.total}` : "-"]];
+document.getElementById('kpis').innerHTML = k.map(([a,b])=>`<div class="kpi">${a}<b>${b}</b></div>`).join('');
+const head = ["Task","Category","F2P","Mutants","Wrong (repair/held-out)","Tamper","Independence","Difficulty"];
+document.getElementById('tasks').innerHTML = `<tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>` + T.map(t=>
+ `<tr><td><code>${t.slug}</code></td><td>${t.category}</td><td>${t.f2p}</td><td>${t.mutants}</td>
+  <td>${t.wrong_repair} / ${t.wrong_heldout}</td><td>${t.tamper}</td>
+  <td>${t.independence==null?'-':Math.round(t.independence*100)+'%'}</td>
+  <td class="${t.difficulty}">${t.difficulty}</td></tr>`).join('');
+const m = (d.variation||{}).cross_task_matrix||{}; const s = Object.keys(m);
+document.getElementById('matrix').innerHTML = s.length ? `<tr><th></th>${s.map(x=>`<th>${x}</th>`).join('')}</tr>` +
+ s.map(r=>`<tr><th>${r}</th>${s.map(c=>`<td>${m[r][c]}</td>`).join('')}</tr>`).join('') : '<tr><td>not computed</td></tr>';
+document.getElementById('rej').innerHTML = `<tr><th>Candidate</th><th>Gate</th></tr>` +
+ d.rejected.map(r=>`<tr><td><code>${r.slug}</code></td><td>${r.gate}</td></tr>`).join('');
+</script></body></html>
