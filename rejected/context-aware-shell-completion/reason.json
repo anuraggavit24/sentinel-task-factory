@@ -1,0 +1,174 @@
+{
+  "detail": {
+    "G0_structure": {
+      "clauses": 5,
+      "clauses_without_examples": [],
+      "examples": 10,
+      "feature_tests": 2,
+      "pass": false,
+      "skipped_examples": []
+    },
+    "G5_alignment": {
+      "leak_ratio": 0.0,
+      "pass": false,
+      "patch_outside_source": [],
+      "unstated_literals": [],
+      "unstated_names": [],
+      "untested_clauses": [
+        "R1",
+        "R4",
+        "R5"
+      ]
+    }
+  },
+  "gate": "G0_structure",
+  "proposal": {
+    "category": "shell-completion",
+    "change_kind": "behaviour-change",
+    "clauses": [
+      {
+        "examples": [
+          {
+            "expect": {
+              "value": null
+            },
+            "expr": "cli.parse_args(ctx, ['--known', '1', '--unknown'])",
+            "kind": "eval",
+            "setup": "import click\n@click.command()\n@click.option('--known', type=int)\ndef cli(known): pass\nctx = cli.make_context('test', ['--known', '1', '--unknown'], resilient_parsing=True)"
+          },
+          {
+            "expect": {
+              "value": 1
+            },
+            "expr": "ctx.params['val']",
+            "kind": "eval",
+            "setup": "import click\n@click.command()\n@click.option('--val', type=int)\ndef cli(val): pass\nctx = cli.make_context('test', ['--val', '1'], resilient_parsing=True)\ncli.parse_args(ctx, ['--val', '1'])"
+          }
+        ],
+        "id": "R1",
+        "properties": [],
+        "text": "Modify `Command.parse_args` in `src/click/core.py` to catch `click.exceptions.UsageError` and its subclasses when `ctx.resilient_parsing` is `True`. Instead of propagating the error, the method must proceed to the parameter processing phase using the options and arguments successfully parsed by the parser before the error occurred."
+      },
+      {
+        "examples": [
+          {
+            "expect": {
+              "true": true
+            },
+            "expr": "res == 42 and len(called) == 0",
+            "kind": "eval",
+            "setup": "import click\ncalled = []\ndef cb(ctx, param, value):\n    called.append(value)\n    return value\nopt = click.Option(['-v'], type=int, callback=cb)\nctx = click.Context(click.Command('c'), resilient_parsing=True)\nres = opt.process_value(ctx, '42')"
+          },
+          {
+            "expect": {
+              "value": "input"
+            },
+            "expr": "res",
+            "kind": "eval",
+            "setup": "import click\ndef cb(ctx, param, value): return 'callback-result'\nopt = click.Option(['-v'], callback=cb)\nctx = click.Context(click.Command('c'), resilient_parsing=True)\nres = opt.process_value(ctx, 'input')"
+          }
+        ],
+        "id": "R2",
+        "properties": [],
+        "text": "Update `Parameter.process_value` in `src/click/core.py` to always execute `self.type_cast_value(ctx, value)` when `ctx.resilient_parsing` is `True`, but it must skip the execution of `self.callback` in this mode."
+      },
+      {
+        "examples": [
+          {
+            "expect": {
+              "value": null
+            },
+            "expr": "opt.process_value(ctx, 'not-an-int')",
+            "kind": "eval",
+            "setup": "import click\nopt = click.Option(['-v'], type=click.INT)\nctx = click.Context(click.Command('c'), resilient_parsing=True)"
+          },
+          {
+            "expect": {
+              "value": {
+                "a": 10,
+                "b": null
+              }
+            },
+            "expr": "ctx.params",
+            "kind": "eval",
+            "setup": "import click\n@click.command()\n@click.option('--a', type=int)\n@click.option('--b', type=int)\ndef cli(a, b): pass\nctx = cli.make_context('c', ['--a', '10', '--b', 'invalid'], resilient_parsing=True)\ncli.parse_args(ctx, ['--a', '10', '--b', 'invalid'])"
+          }
+        ],
+        "id": "R3",
+        "properties": [],
+        "text": "Ensure that if `self.type_cast_value` raises an exception while `ctx.resilient_parsing` is `True`, `Parameter.process_value` catches it and returns `None`, ensuring that `ctx.params` is populated with other valid parameters instead of failing the entire completion process."
+      },
+      {
+        "examples": [
+          {
+            "expect": {
+              "value": [
+                "profiles"
+              ]
+            },
+            "expr": "[c.value for c in comp.get_completions(['--db', 'users', '--table'], '')]",
+            "kind": "eval",
+            "setup": "import click\nfrom click.shell_completion import ShellComplete, CompletionItem\ndef get_tables(ctx, param, incomplete):\n    if ctx.params.get('db') == 'users':\n        return [CompletionItem('profiles')]\n    return []\n@click.command()\n@click.option('--db')\n@click.option('--table', shell_complete=get_tables)\ndef cli(db, table): pass\ncomp = ShellComplete(cli, {}, 'test', 'bash')"
+          },
+          {
+            "expect": {
+              "true": true
+            },
+            "expr": "len(comp.get_completions(['--count', 'invalid', '--name'], '')) >= 0",
+            "kind": "eval",
+            "setup": "import click\nfrom click.shell_completion import ShellComplete\n@click.command()\n@click.option('--count', type=int)\n@click.option('--name')\ndef cli(count, name): pass\ncomp = ShellComplete(cli, {}, 'test', 'bash')"
+          }
+        ],
+        "id": "R4",
+        "properties": [],
+        "text": "Update `ShellComplete.get_completions` in `src/click/shell_completion.py` to ensure that the `Context` object created for completion (which has `resilient_parsing=True`) is passed to `self.cli.shell_complete` with `ctx.params` fully populated by the improved resilient parsing logic."
+      },
+      {
+        "examples": [
+          {
+            "expect": {
+              "value": [
+                "fast-x"
+              ]
+            },
+            "expr": "[c.value for c in comp.get_completions(['--mode', 'fast', '--target'], 'x')]",
+            "kind": "eval",
+            "setup": "import click\nfrom click.shell_completion import ShellComplete, CompletionItem\nclass ContextType(click.ParamType):\n    def shell_complete(self, ctx, param, incomplete):\n        val = ctx.params.get('mode', 'default')\n        return [CompletionItem(f'{val}-{incomplete}')]\n@click.command()\n@click.option('--mode')\n@click.option('--target', type=ContextType())\ndef cli(mode, target): pass\ncomp = ShellComplete(cli, {}, 'test', 'bash')"
+          },
+          {
+            "expect": {
+              "value": [
+                "123"
+              ]
+            },
+            "expr": "[c.value for c in comp.get_completions(['--other', '123', '--this'], '')]",
+            "kind": "eval",
+            "setup": "import click\nfrom click.shell_completion import ShellComplete, CompletionItem\ndef complete_fn(ctx, param, incomplete):\n    if 'other' in ctx.params:\n        return [CompletionItem(str(ctx.params['other']))]\n    return []\n@click.command()\n@click.option('--other', type=int)\n@click.option('--this', shell_complete=complete_fn)\ndef cli(other, this): pass\ncomp = ShellComplete(cli, {}, 'test', 'bash')"
+          }
+        ],
+        "id": "R5",
+        "properties": [],
+        "text": "The `shell_complete` methods of `click.Parameter` and `click.types.ParamType` must be able to access the resulting `ctx.params` to return candidates that are filtered or generated based on the values of other parameters already present on the command line."
+      }
+    ],
+    "files_to_touch": [
+      "src/click/shell_completion.py",
+      "src/click/core.py"
+    ],
+    "issue_refs": [
+      2184
+    ],
+    "motivation": "Currently, shell completion callbacks receive a Context with an empty or incomplete params dictionary because the parser fails on trailing incomplete tokens. By making parsing more resilient during completion and ensuring type conversion still occurs, developers can create context-sensitive completion candidates that depend on values already entered on the command line, such as suggesting tables based on a previously specified database.",
+    "public_api": [
+      {
+        "description": "Generates completion items, now providing a context with populated params from preceding arguments.",
+        "kind": "method",
+        "name": "click.shell_completion.ShellComplete.get_completions",
+        "signature": "get_completions(self, args: list[str], incomplete: str) -> list[CompletionItem[str]]"
+      }
+    ],
+    "slug": "context-aware-shell-completion",
+    "subsystem": "src/click/shell_completion.py",
+    "title": "Context-Aware Shell Completion via Populated Params"
+  }
+}

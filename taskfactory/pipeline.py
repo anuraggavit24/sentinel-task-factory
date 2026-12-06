@@ -321,6 +321,10 @@ class Factory:
             except LLMError as exc:
                 self._reject(prop, Rejected("model", str(exc)))
                 continue
+            except Exception as exc:  # noqa: BLE001 - one broken candidate must not stop the run
+                import traceback
+                self._reject(prop, Rejected("error", f"{type(exc).__name__}: {exc}\n{traceback.format_exc()[-3000:]}"))
+                continue
             accepted.append(cand)
             write_json(self.cfg.evidence / cand["slug"] / "candidate.json", cand)
         return self.finish(accepted, attempts)

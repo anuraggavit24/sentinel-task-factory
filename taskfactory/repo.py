@@ -74,13 +74,25 @@ def reset_worktree(wt: Path) -> None:
 
 
 def apply_patch(wt: Path, patch: str, check: bool = True) -> bool:
+    """Apply a unified diff. The patch goes through a binary temp file, never stdin:
+    on Windows, text-mode stdin turns LF into CRLF and corrupts every hunk."""
+    import tempfile
     if not patch.strip():
         return True
-    if not patch.endswith("\n"):
-        patch += "\n"
-    res = git(["apply", "--whitespace=nowarn", "-"], wt, check=False, input_text=patch)
-    if not res.ok:
-        res = git(["apply", "--3way", "--whitespace=nowarn", "-"], wt, check=False, input_text=patch)
+    data = patch.replace("\r\n", "\n")
+    if not data.endswith("\n"):
+        data += "\n"
+    fd, tmp = tempfile.mkstemp(suffix=".patch")
+    try:
+        with open(fd, "wb") as fh:
+            fh.write(data.encode("utf-8"))
+        res = git(["apply", "--whitespace=nowarn", tmp], wt, check=False)
+        if not res.ok:
+            res = git(["apply", "--3way", "--whitespace=nowarn", tmp], wt, check=False)
+        if not res.ok:
+            res = git(["apply", "--ignore-whitespace", "--whitespace=nowarn", tmp], wt, check=False)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
     if not res.ok and check:
         raise RuntimeError(f"patch did not apply: {res.stderr[-1500:]}")
     return res.ok
