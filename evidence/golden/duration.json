@@ -1,0 +1,26 @@
+{
+  "f2p": 20,
+  "gates": {
+    "G0_structure": {
+      "clauses": 5,
+      "clauses_without_examples": [],
+      "examples": 19,
+      "feature_tests": 20,
+      "pass": true,
+      "skipped_examples": []
+    },
+    "G1_baseline_fail": {
+      "collect_errors": [],
+      "infra_error": "",
+      "pass": true,
+      "pruned": []
+    },
+    "G2_oracle": {
+      "pass": false,
+      "reason": "reference patch does not apply"
+    }
+  },
+  "instruction": "# Add a click.Duration parameter type\n\nHand-written reference task used to design and regression-test the factory's plumbing and gates. It is never shipped. CLI authors often accept timeouts and intervals; a Duration type converts strings like `1h30m` into seconds.\n\n## Public interface\n\n- `click.Duration(min: float | None = None, max: float | None = None)` (class): Parameter type that converts duration strings to a float number of seconds.\n\n## Requirements\n\nEvery requirement below is checked by hidden tests. Follow the exact names, values and message texts given here.\n\n**R1.** `click.Duration()` is a `click.ParamType` whose `name` is `\"duration\"`. A plain number string is a number of seconds: `\"90\"` converts to `90.0`. Values that are already `int` or `float` are returned as `float`. The result is always a `float`.\n\nExample:\n```python\nimport click\nclick.Duration().name\n```\nreturns `'duration'`.\n\n**R2.** Units `s`, `m`, `h` and `d` mean seconds, minutes, hours and days, case-insensitive. Several components may be combined, in strictly descending unit order and without separators: `\"1h30m\"` is `5400.0`, `\"1D2H\"` is `93600.0`.\n\nExample:\n```python\nimport click\nclick.Duration().convert('1h30m', None, None)\n```\nreturns `5400.0`.\n\n**R3.** A component may have a decimal fraction: `\"1.5h\"` is `5400.0` and `\"0.5m\"` is `30.0`.\n\nExample:\n```python\nimport click\nclick.Duration().convert('1.5h', None, None)\n```\nreturns `5400.0`.\n\n**R4.** Any other string fails with `click.BadParameter` whose message contains `is not a valid duration`. This includes an empty string, unknown units (`\"5x\"`), units out of descending order (`\"30m1h\"`) and repeated units (`\"1h1h\"`).\n\nExample:\n```python\nimport click\nclick.Duration().convert('5x', None, None)\n```\nraises `click.BadParameter` with a message containing `is not a valid duration`.\n\n**R5.** `min` and `max` are optional inclusive bounds in seconds. A value outside them fails with `click.BadParameter` whose message contains `is out of range`. Bounds are checked after unit conversion: `click.Duration(max=60)` accepts `\"1m\"` and rejects `\"61s\"`.\n\nExample:\n```python\nimport click\nclick.Duration(max=60).convert('1m', None, None)\n```\nreturns `60.0`.\n\n## Constraints\n\n- Importing `click` must not import any new top-level modules. The existing test suite enforces an allow-list of modules click may import at import time: __future__, abc, codecs, collections, collections.abc, configparser, contextlib, datetime, enum, errno, fcntl, functools, gettext, inspect, io, itertools, os, re, stat, struct, sys, threading, types, typing, uuid, weakref. If you need another standard-library module (for example `decimal` or `fractions`), import it inside the function that uses it.\n- All existing tests must keep passing; warnings are treated as errors by the test configuration, so new code must not emit warnings.\n- Keep the change inside `src/click/`. Do not modify or add files under `tests/`.\n\n## Notes\n\n- The repository is checked out at `/app`. Implement the feature in the library source.\n- Existing behaviour that these requirements do not mention must not change.\n",
+  "pass": false,
+  "task": "duration"
+}
