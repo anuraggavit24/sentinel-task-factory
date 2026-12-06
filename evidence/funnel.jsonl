@@ -1,0 +1,4 @@
+{"category": "shell-completion", "depth": 0, "slug": "context-aware-shell-completion", "stage": "start", "t": "22:59:46"}
+{"gate": "G5n_novelty", "slug": "context-aware-shell-completion", "stage": "rejected", "t": "22:59:46"}
+{"category": "context-lifecycle", "depth": 0, "slug": "context-get-runtime-args", "stage": "start", "t": "23:00:47"}
+{"category": "shell-completion", "depth": 0, "slug": "context-aware-shell-completion", "stage": "start", "t": "23:01:50"}

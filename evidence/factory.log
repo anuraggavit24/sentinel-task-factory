@@ -1,0 +1,4 @@
+[22:59:46] INFO  [1/14] candidate context-aware-shell-completion (shell-completion)
+[22:59:46] WARN  rejected context-aware-shell-completion at G5n_novelty
+[23:00:47] INFO  [2/14] candidate context-get-runtime-args (context-lifecycle)
+[23:01:50] INFO  [1/14] candidate context-aware-shell-completion (shell-completion)

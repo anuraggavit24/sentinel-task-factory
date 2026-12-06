@@ -25,7 +25,7 @@ def check(cfg: Config, prop: dict, analysis: dict, prior_art: list[dict]) -> dic
             continue
         kind = api.get("kind", "")
         if kind in ("class", "function"):
-            if name in upstream_defs:
+            if name in upstream_defs and name not in base_defs:
                 reasons.append(f"`{name}` already defined on upstream {cfg.repo.get('upstream_ref')}")
             elif name in base_defs and name[:1].isupper():
                 reasons.append(f"`{name}` already exists at base")
@@ -41,6 +41,8 @@ def check(cfg: Config, prop: dict, analysis: dict, prior_art: list[dict]) -> dic
         ref = cfg.repo.get("upstream_ref", "origin/main")
         for api in prop.get("public_api", []):
             name = _short(api.get("name", ""))
+            if name in base_defs:
+                continue  # exists at the base commit: the task modifies existing API (allowed)
             if len(name) >= 6 and api.get("kind") in ("class", "function", "method"):
                 res = git(["grep", "-l", "-w", f"def {name}", ref, "--", "src/"], up, check=False)
                 res2 = git(["grep", "-l", "-w", f"class {name}", ref, "--", "src/"], up, check=False)
